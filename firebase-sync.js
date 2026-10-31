@@ -1,11 +1,11 @@
 // =====================================================
-// FIREBASE — LOGIN + SINCRONIZAÇÃO NA NUVEM
+// FIREBASE — LOGIN + SINCRONIZAÇÃO NA NUVEM (app Fiado)
 // Este arquivo não mexe na lógica do app (script principal).
 // Ele só expõe window.CloudSync com funções prontas pra usar.
 //
-// Cada app da mesma conta Firebase usa sua própria coleção no
-// Firestore (veja referenciaDoUsuario abaixo), então não há mais
-// risco de um app sobrescrever os dados de outro.
+// Documento deste app: fiado_usuarios/{uid}, campo "caderneta"
+// ({ pessoas: [...], updatedAt }). O Dashboards LÊ esse mesmo documento
+// para gerar os avisos de cobrança — não mude o nome da coleção nem do campo.
 // =====================================================
 
 import { initializeApp } from "https://www.gstatic.com/firebasejs/12.15.0/firebase-app.js";
@@ -19,12 +19,14 @@ import {
 } from "https://www.gstatic.com/firebasejs/12.15.0/firebase-auth.js";
 
 import {
-  getFirestore,
+  initializeFirestore,
+  persistentLocalCache,
+  persistentMultipleTabManager,
   doc,
   setDoc,
   getDoc,
-  onSnapshot,
-  enableIndexedDbPersistence
+  getDocFromServer,
+  onSnapshot
 } from "https://www.gstatic.com/firebasejs/12.15.0/firebase-firestore.js";
 
 // ===========================
@@ -42,20 +44,19 @@ const firebaseConfig = {
 
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
-const db = getFirestore(app);
-
-// Permite o app funcionar offline e sincronizar quando voltar a internet
-try {
-  enableIndexedDbPersistence(db);
-} catch (e) {
-  // Ignora: acontece se o site estiver aberto em mais de uma aba, por exemplo
-}
+// Cache offline que funciona com o app aberto em várias abas, e conexão por
+// "long polling", que passa por proxies/firewalls de rede corporativa
+// (a conexão em tempo real padrão costuma ser bloqueada no PC do trabalho).
+const db = initializeFirestore(app, {
+  localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }),
+  experimentalForceLongPolling: true
+});
 
 let pararDeOuvirSnapshot = null;
 
 function referenciaDoUsuario(uid) {
   // Coleção exclusiva deste app — cada app da mesma conta Firebase
-  // deve usar seu próprio nome de coleção aqui pra não sobrescrever os outros.
+  // usa seu próprio nome de coleção pra não sobrescrever os outros.
   return doc(db, "fiado_usuarios", uid);
 }
 
@@ -81,20 +82,37 @@ window.CloudSync = {
     return signOut(auth);
   },
 
+  // Troca por inteiro cada campo de nível superior enviado (sem mesclar por dentro,
+  // pra pessoas apagadas não "ressuscitarem"). O JSON.parse/stringify tira valores
+  // "undefined", que o Firestore recusa.
   async salvarNaNuvem(uid, dados) {
-    await setDoc(referenciaDoUsuario(uid), dados);
+    const limpo = JSON.parse(JSON.stringify(dados));
+    await setDoc(referenciaDoUsuario(uid), limpo, { mergeFields: Object.keys(limpo) });
   },
 
+  // Busca direto do servidor (não do cache local). Se estiver offline, cai pro cache.
+  // Retorna null SOMENTE quando o documento realmente não existe.
+  // Se não deu pra saber (sem rede e sem cache), LANÇA ERRO — quem chama não deve
+  // tratar isso como "não existe" e gravar por cima.
   async buscarDaNuvem(uid) {
-    const snap = await getDoc(referenciaDoUsuario(uid));
-    return snap.exists() ? snap.data() : null;
+    let snap;
+    try { snap = await getDocFromServer(referenciaDoUsuario(uid)); }
+    catch (e) { snap = await getDoc(referenciaDoUsuario(uid)); }
+    if (!snap.exists()) {
+      if (snap.metadata && snap.metadata.fromCache) throw new Error("sem-confirmacao-do-servidor");
+      return null;
+    }
+    return snap.data();
   },
 
-  ouvirMudancas(uid, callback) {
+  // Só repassa mudanças confirmadas pelo servidor: ignora o "eco" do próprio salvamento
+  // e a cópia antiga guardada no aparelho (que poderia estar atrás da nuvem).
+  ouvirMudancas(uid, callback, aoErrar) {
     if (pararDeOuvirSnapshot) pararDeOuvirSnapshot();
     pararDeOuvirSnapshot = onSnapshot(referenciaDoUsuario(uid), (snap) => {
+      if (snap.metadata.hasPendingWrites || snap.metadata.fromCache) return;
       if (snap.exists()) callback(snap.data());
-    });
+    }, (e) => { if (aoErrar) aoErrar(e); });
   },
 
   pararDeOuvir() {

@@ -1,5 +1,5 @@
 // =====================================================
-// SERVICE WORKER — Caderneta
+// SERVICE WORKER — Fiado
 // Estratégia "rede primeiro": HTML, JS, CSS e JSON vêm SEMPRE do servidor
 // (ignorando o cache do navegador); o cache só é usado se estiver offline.
 // Assim a atualização aparece na primeira abertura, sem precisar recarregar.
@@ -8,8 +8,8 @@
 // Ao publicar, suba CACHE_VERSION para limpar o cache antigo dos aparelhos.
 // =====================================================
 
-const CACHE_VERSION = 'v2';
-const CACHE_NAME = 'caderneta-' + CACHE_VERSION;
+const CACHE_VERSION = 'v3';
+const CACHE_NAME = 'fiado-' + CACHE_VERSION;
 
 const APP_SHELL = [
   './',
@@ -45,7 +45,7 @@ self.addEventListener('install', (event) => {
 self.addEventListener('activate', (event) => {
   event.waitUntil((async () => {
     const keys = await caches.keys();
-    await Promise.all(keys.filter((k) => k.startsWith('caderneta-') && k !== CACHE_NAME).map((k) => caches.delete(k)));
+    await Promise.all(keys.filter((k) => (k.startsWith('caderneta-') || k.startsWith('fiado-')) && k !== CACHE_NAME).map((k) => caches.delete(k)));
     await self.clients.claim();
   })());
 });
