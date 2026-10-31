@@ -125,7 +125,6 @@ header.top h1 small{display:block;font-size:12px;font-weight:500;color:var(--tx3
 .btn{height:44px;border-radius:12px;border:1px solid var(--line2);background:var(--card2);padding:0 14px;font-weight:650;display:inline-flex;align-items:center;justify-content:center;gap:8px;}
 .btn:active{filter:brightness(1.2);}
 .btn.pri{background:var(--ok);border-color:var(--ok);color:#06251a;flex:1;}
-.btn.wa{flex:1;}
 .btn.ghost{flex:1;color:var(--tx2);}
 .btn.sq{width:44px;padding:0;flex:none;color:var(--tx2);}
 
@@ -266,7 +265,6 @@ hr{border:0;border-top:1px solid var(--line);margin:16px 0;}
       <div class="draft" id="draftNote"><svg viewBox="0 0 24 24"><path d="M3 7v6h6"/><path d="M3.5 13A9 9 0 1 0 6 6.3"/></svg><span>Recuperamos um rascunho não salvo. <a href="#" id="draftDiscard">Descartar</a></span></div>
       <div class="fgrid">
         <div class="fld"><label for="fNome">Nome</label><input id="fNome" data-f placeholder="Quem te deve" autocomplete="off"></div>
-        <div class="fld"><label for="fTel">WhatsApp (opcional)</label><input id="fTel" data-f type="tel" inputmode="tel" placeholder="(42) 99999-9999"><div class="hint">Usado no botão "Cobrar".</div></div>
 
         <div class="fld full"><label>Tipo de cobrança</label>
           <div class="types" id="tipos">
@@ -837,8 +835,7 @@ function card(r){
   const valorTxt = r.t === 'unico' ? formatMoney(r.v) : formatMoney(r.v);
   let acts = '';
   if (pend){
-    acts = `<button class="btn pri" data-a="receber" data-id="${r.id}">${IC.check}Recebi</button>` +
-           (r.st === 'atrasado' || r.st === 'prox' ? `<button class="btn wa" data-a="cobrar" data-id="${r.id}">${IC.chat}Cobrar</button>` : '') ;
+    acts = `<button class="btn pri" data-a="receber" data-id="${r.id}">${IC.check}Recebi</button>`;
   } else if (r.st === 'pago'){
     acts = `<button class="btn ghost" data-a="desfazer" data-id="${r.id}">${IC.undo}Desfazer pagamento</button>`;
   }
@@ -864,7 +861,6 @@ $('lista').addEventListener('click', (e) => {
   const id = b.dataset.id;
   if (b.dataset.a === 'receber') receber(id);
   else if (b.dataset.a === 'desfazer') desfazerPagamento(id);
-  else if (b.dataset.a === 'cobrar') cobrar(id);
   else if (b.dataset.a === 'editar') abrirSheet(id);
 });
 
@@ -925,39 +921,6 @@ function toast(msg, comDesfazer){
 }
 function esconderToast(){ $('toast').classList.remove('on'); }
 $('toastUndo').addEventListener('click', desfazerUltimaAcao);
-
-/* ---- cobrar (WhatsApp) ---- */
-function msgCobranca(r){
-  const p = r.p, nome = r.nome.trim().split(/\s+/)[0];
-  let corpo = '';
-  if (r.t === 'parcelado'){
-    const { total, pagas } = getParcelasInfo(p);
-    if (r.st === 'atrasado'){
-      corpo = r.nAtraso > 1
-        ? `estão ${r.nAtraso} parcelas do acordo em aberto, somando ${formatMoney(r.valorAtraso)} (a mais antiga venceu em ${dataCurta(r.due)})`
-        : `a parcela ${pagas+1}/${total} de ${formatMoney(r.v)} venceu em ${dataCurta(r.due)}`;
-    } else corpo = `a parcela ${pagas+1}/${total} de ${formatMoney(r.v)} vence ${r.diasPara === 0 ? 'hoje' : 'dia ' + dataCurta(r.due)}`;
-  } else if (r.t === 'mensal'){
-    corpo = r.st === 'atrasado'
-      ? (r.nAtraso > 1 ? `estão ${r.nAtraso} meses em aberto (${formatMoney(r.valorAtraso)})` : `o valor de ${formatMoney(r.v)} deste mês está em aberto${p.diaVencimento ? ' (venceu dia ' + p.diaVencimento + ')' : ''}`)
-      : `o valor de ${formatMoney(r.v)} vence ${r.diasPara === 0 ? 'hoje' : 'dia ' + dataCurta(r.due)}`;
-  } else if (r.t === 'anual'){
-    corpo = r.st === 'atrasado' ? `a anuidade de ${formatMoney(r.v)} venceu em ${dataCurta(r.due)}` : `a anuidade de ${formatMoney(r.v)} vence ${r.diasPara === 0 ? 'hoje' : 'dia ' + dataCurta(r.due)}`;
-  } else {
-    corpo = r.st === 'atrasado' ? `o valor de ${formatMoney(r.v)} venceu em ${dataCurta(r.due)}` : `o valor de ${formatMoney(r.v)} vence ${r.diasPara === 0 ? 'hoje' : 'dia ' + dataCurta(r.due)}`;
-  }
-  const fim = r.st === 'atrasado' ? ' Consegue me passar uma previsão de pagamento? Quando fizer, me manda o comprovante por aqui.' : ' Quando fizer, me manda o comprovante por aqui.';
-  return `Oi ${nome}, tudo bem? Passando só para lembrar: ${corpo}.${fim}`;
-}
-async function cobrar(id){
-  const p = pessoas.find(x => x.id === id); if (!p) return;
-  const r = calc(p), texto = msgCobranca(r);
-  let tel = String(p.telefone || '').replace(/\D/g, '');
-  if (tel && tel.length <= 11) tel = '55' + tel;
-  if (tel){ window.open(`https://wa.me/${tel}?text=${encodeURIComponent(texto)}`, '_blank', 'noopener'); return; }
-  try{ await navigator.clipboard.writeText(texto); toast('Mensagem copiada. Cole no WhatsApp. (Cadastre o número para abrir direto.)'); }
-  catch(e){ prompt('Copie a mensagem:', texto); }
-}
 
 /* ================= FILTROS ================= */
 $('chips').addEventListener('click', (e) => {
@@ -1049,7 +1012,7 @@ function preencher(p){
   let t = 'mensal';
   if (p){
     t = p.tipo === 'mensal' ? (p.periodicidade === 'anual' ? 'anual' : 'mensal') : p.tipo;
-    $('fNome').value = p.nome || ''; $('fTel').value = p.telefone || ''; $('fObs').value = p.obs || '';
+    $('fNome').value = p.nome || ''; $('fObs').value = p.obs || '';
     if (t === 'mensal'){ $('fValorMensal').value = p.valor; $('fDiaMensal').value = p.diaVencimento || ''; }
     if (t === 'anual'){ $('fValorAnual').value = p.valor; $('fMesAnual').value = p.mesVencimento || 1; $('fDiaAnual').value = p.diaVencimento || ''; }
     if (t === 'parcelado'){
@@ -1101,7 +1064,7 @@ $('btnSalvar').addEventListener('click', () => {
   if (!f.fNome.trim()){ alert('Preencha o nome.'); $('fNome').focus(); return; }
   const t = f.tipo, existente = editId === 'new' ? null : pessoas.find(x => x.id === editId);
   const d = {};
-  d.nome = f.fNome.trim(); d.obs = f.fObs.trim(); d.telefone = f.fTel.trim() || null;
+  d.nome = f.fNome.trim(); d.obs = f.fObs.trim();
   d.tipo = t === 'anual' ? 'mensal' : t;
   d.periodicidade = t === 'anual' ? 'anual' : 'mensal';
 
