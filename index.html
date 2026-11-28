@@ -1149,6 +1149,9 @@ function renderReport(){
       }
     } else if (p.tipo === 'unico' && p.status === 'pago' && p.pagoEm && p.pagoEm.slice(0,7) === repMes){
       linhas.push({ nome: p.nome + ' (avulso)', status:'pago', valor: p.valorTotal });
+    } else if (p.tipo === 'unico' && atual && p.status !== 'pago'){
+      // Avulso em aberto: entra no mês atual do mesmo jeito que na tela inicial (atrasado, próximos dias ou resto do mês)
+      const r = calc(p); if (r.st === 'atrasado' || r.st === 'prox' || r.st === 'mes') linhas.push({ nome: p.nome + ' (avulso)', status:'pendente', valor: r.v });
     }
   });
   let rec = 0, pen = 0; linhas.forEach(l => { if (l.status === 'pago') rec += l.valor; else pen += l.valor; });
