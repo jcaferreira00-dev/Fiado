@@ -281,7 +281,7 @@ hr{border:0;border-top:1px solid var(--line);margin:16px 0;}
 <body>
 
 <header class="top">
-  <div class="logo" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3v11M7.5 9.5 12 14l4.5-4.5"/><path d="M4 14v3.5A2.5 2.5 0 0 0 6.5 20h11a2.5 2.5 0 0 0 2.5-2.5V14"/></svg></div>
+  <div class="logo" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5v10.5M7.5 9.5 12 14l4.5-4.5"/><path d="M4 14v3.5A2.5 2.5 0 0 0 6.5 20h11a2.5 2.5 0 0 0 2.5-2.5V14"/></svg></div>
   <h1>A Receber<small id="subtitulo">contratos e quem te deve</small></h1>
   <button class="ibtn" id="btnReport" aria-label="Relatório" title="Relatório mensal"><svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></svg></button>
   <button class="ibtn" id="btnConta" aria-label="Conta e backup" title="Conta e backup"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg><span class="dot" id="syncDot"></span></button>
@@ -987,7 +987,7 @@ function render(){
   setTile('tProx', prox, proxN, 'nada nos próximos dias');
   setTile('tMes', mes, mesN, 'nada até o fim do mês');
   setTile('tRec', rec, rs.filter(r => recebidoNoMes(r.p, M) > 0).length, 'nada recebido ainda');
-  $('subtitulo').textContent = rs.length ? (atrN ? `${plural(atrN, 'cobrança atrasada', 'cobranças atrasadas')}` : 'tudo em dia') : 'quem te deve';
+  $('subtitulo').textContent = rs.length ? (atrN ? `${plural(atrN, 'cobrança atrasada', 'cobranças atrasadas')}` : 'tudo em dia') : 'contratos e quem te deve';
   const chA = document.querySelector('.chip[data-f="atrasados"]'); chA.textContent = atrN ? `Atrasados · ${atrN}` : 'Atrasados';
   $('searchBox').style.display = rs.length > 6 ? 'flex' : 'none';
 
