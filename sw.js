@@ -8,7 +8,7 @@
 // Ao publicar, suba CACHE_VERSION para limpar o cache antigo dos aparelhos.
 // =====================================================
 
-const CACHE_VERSION = 'v8';
+const CACHE_VERSION = 'v9';
 const CACHE_NAME = 'fiado-' + CACHE_VERSION;
 
 const APP_SHELL = [
@@ -16,6 +16,7 @@ const APP_SHELL = [
   './index.html',
   './manifest.json',
   './firebase-sync.js',
+  './portao.js',
   './icons/icon-192.png',
   './icons/icon-512.png',
   './icons/icon-512-maskable.png',

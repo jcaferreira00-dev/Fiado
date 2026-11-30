@@ -330,16 +330,21 @@ hr{border:0;border-top:1px solid var(--line);margin:16px 0;}
   #ovConfirm .sheet{top:50%;bottom:auto;left:50%;right:auto;width:440px;transform:translate(-50%,-50%);border-radius:24px;padding:28px 24px 20px;animation:none;}
   #ovConfirm .grab{display:none;}
 }
+/* 30/11/2026: login obrigatório (portao.js) — conta só com o botão de sair */
+.conta-linha{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:4px;}
+.conta-linha #authWho{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600;}
+.sair-sm{flex:none;height:34px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--tx2);font:inherit;font-size:13px;font-weight:600;cursor:pointer;}
 </style>
 </head>
 <body>
+<script src="portao.js" data-titulo="A Receber" data-icone="icons/icon-192.png"></script>
 
 <header class="top">
   <div class="logo" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5v10.5M7.5 9.5 12 14l4.5-4.5"/><path d="M4 14v3.5A2.5 2.5 0 0 0 6.5 20h11a2.5 2.5 0 0 0 2.5-2.5V14"/></svg></div>
   <h1>A Receber<small id="subtitulo">contratos e quem te deve</small></h1>
   <button class="btn pri hbtn" type="button" onclick="document.getElementById('fab').click()"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Nova</button>
   <button class="ibtn" id="btnReport" aria-label="Relatório" title="Relatório mensal"><svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></svg></button>
-  <button class="ibtn" id="btnConta" aria-label="Conta e backup" title="Conta e backup"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg><span class="dot" id="syncDot"></span></button>
+  <button class="ibtn" id="btnConta" aria-label="Ajustes" title="Ajustes"><svg viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg><span class="dot" id="syncDot"></span></button>
 </header>
 
 <section class="hero">
@@ -516,10 +521,8 @@ hr{border:0;border-top:1px solid var(--line);margin:16px 0;}
       <div class="skip" id="btnSkip">Continuar sem conta (só neste aparelho)</div>
     </div>
     <div id="authIn" style="display:none">
-      <h2>Sua conta</h2>
-      <div class="sub" id="authWho"></div>
-      <div class="sync-st" id="syncTxt"></div>
-      <div class="row"><button type="button" class="btn" id="btnSyncAgora">Sincronizar agora</button><button type="button" class="btn" id="btnSair">Sair</button></div>
+      <h2>Ajustes</h2>
+      <div class="conta-linha"><div style="min-width:0"><div class="sub" id="authWho" style="margin:0"></div><div class="sync-st" id="syncTxt"></div></div><button type="button" class="sair-sm" id="btnSair">Sair</button></div>
     </div>
     <hr>
     <div class="sec-t" style="margin:0 0 8px">Tema</div>
@@ -1574,7 +1577,6 @@ function setupCloudSync(){
   });
   $('btnSkip').addEventListener('click', () => { localStorage.setItem(GUEST_KEY, '1'); fecharAuth(); });
   $('btnSair').addEventListener('click', () => { window.CloudSync.logout(); fecharAuth(); });
-  $('btnSyncAgora').addEventListener('click', async () => { setSync('pend'); await puxar(); await doPush(); });
 }
 window.addEventListener('cloudsync-pronto', setupCloudSync);
 if (window.CloudSync) setupCloudSync();
