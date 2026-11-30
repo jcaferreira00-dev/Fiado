@@ -8,7 +8,7 @@
 // Ao publicar, suba CACHE_VERSION para limpar o cache antigo dos aparelhos.
 // =====================================================
 
-const CACHE_VERSION = 'v11';
+const CACHE_VERSION = 'v12';
 const CACHE_NAME = 'fiado-' + CACHE_VERSION;
 
 const APP_SHELL = [

@@ -542,7 +542,7 @@ hr{border:0;border-top:1px solid var(--line);margin:16px 0;}
   <div class="grab"></div>
   <div class="ic" id="cfIc"></div>
   <h3 id="cfTitulo"></h3>
-  <p id="cfTexto"></p>
+  <p id="cfTexto" style="white-space:pre-line"></p>
   <div class="fld" id="cfCampoWrap" style="display:none"><label for="cfCampo" id="cfCampoLb"></label><input id="cfCampo" type="text" inputmode="decimal"></div>
   <div class="row"><button type="button" class="btn" id="cfNao">Cancelar</button><button type="button" class="btn dng" id="cfSim">Excluir</button></div>
 </div></div>
@@ -594,13 +594,13 @@ function mascaraDinheiro(el){
 /* ---------- avisos e confirmações próprios (no lugar de alert/confirm) ---------- */
 function avisar(msg){ toast(msg, false); }
 let cfResolver = null;
-function confirmar({ titulo, texto = '', ok = 'Excluir', perigo = true, campo = null }){
+function confirmar({ titulo, texto = '', ok = 'Excluir', perigo = true, campo = null, icone = '' }){
   return new Promise(res => {
     cfResolver = res;
     $('cfTitulo').textContent = titulo; $('cfTexto').textContent = texto; $('cfTexto').style.display = texto ? '' : 'none';
     $('cfSim').textContent = ok; $('cfSim').className = 'btn ' + (perigo ? 'dng' : 'pri');
     $('cfIc').className = 'ic' + (perigo ? '' : ' neutro');
-    $('cfIc').innerHTML = perigo ? '<svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>' : '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16.5v.5"/></svg>';
+    $('cfIc').innerHTML = icone ? `<svg viewBox="0 0 24 24">${icone}</svg>` : perigo ? '<svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>' : '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16.5v.5"/></svg>';
     $('cfCampoWrap').style.display = campo ? '' : 'none';
     if (campo){ $('cfCampoLb').textContent = campo.label; $('cfCampo').value = campo.valor || ''; }
     $('ovConfirm').classList.add('open');
@@ -1116,11 +1116,20 @@ $('lista').addEventListener('click', (e) => {
   else if (b.dataset.a === 'editar') abrirSheet(id);
 });
 
-function receber(id){
+async function receber(id){
   const p = pessoas.find(x => x.id === id); if (!p || p.status === 'quitado') return;
-  lastSnapshot = clone(p);
   const h = hoje(), M = monthKey(h);
   const t = p.tipo === 'mensal' ? (p.periodicidade === 'anual' ? 'anual' : 'mensal') : p.tipo;
+  if (t === 'mensal' && p.status === 'pago') return;
+  // 30/11/2026: confirma antes de registrar o pagamento (evita toque sem querer)
+  let oque;
+  if (t === 'mensal') oque = `${p.contrato ? 'Aluguel' : 'Mensalidade'} de ${MESL[h.getMonth()]}: ${formatMoney(+p.valor || 0)}`;
+  else if (t === 'anual') oque = `Anuidade de ${p.cicloAno}: ${formatMoney(+p.valor || 0)}`;
+  else if (t === 'unico') oque = `Valor total: ${formatMoney(+p.valorTotal || 0)}`;
+  else { const inf = getParcelasInfo(p); oque = `Parcela ${inf.pagas + 1} de ${inf.total}: ${formatMoney(+p.valor || 0)}`; }
+  if (!(await confirmar({ titulo: `${p.nome} pagou?`, texto: oque + '\nO pagamento fica registrado com a data de hoje.', ok: 'Confirmar', perigo: false,
+    icone: '<circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.7 2.7L16 9.8"/>' }))) return;
+  lastSnapshot = clone(p);
   let msg = `${p.nome}: pagamento registrado.`;
   if (t === 'mensal'){
     if (p.status === 'pago') return;
