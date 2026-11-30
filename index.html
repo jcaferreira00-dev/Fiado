@@ -1189,9 +1189,11 @@ async function reajustar(id){
   persist(); render(); toast(`${p.nome}: contrato reajustado em ${fmtPct(x)} → ${formatMoney(novo)}.`, true);
 }
 
-function desfazerPagamento(id){
+async function desfazerPagamento(id){
   const p = pessoas.find(x => x.id === id); if (!p || p.status !== 'pago') return;
   const t = p.tipo === 'mensal' ? (p.periodicidade === 'anual' ? 'anual' : 'mensal') : p.tipo;
+  // também pede confirmação para voltar a pendente
+  if (!(await confirmar({ titulo: `Desfazer o pagamento de ${p.nome}?`, texto: 'A cobrança volta a ficar pendente.', ok: 'Desfazer', perigo: false }))) return;
   if (t === 'anual'){
     if (p.historico[0] && p.historico[0].status === 'pago') p.historico.shift();
     p.cicloAno = p.anoPago != null ? p.anoPago : p.cicloAno - 1; p.anoPago = null;
