@@ -970,6 +970,28 @@ async function doPush(){
     if (pushAgain){ pushAgain = false; doPush(); }
   }
 }
+/* Pacote enviado pelo Nexo (caixa.js): pacotes_usuarios/{uid}.areceber
+   { pessoas: [...] } atualiza ou inclui cada pessoa pelo id; { remover: [ids] } tira. O resto fica como está. */
+let caixaFeita = false;
+async function aplicarCaixa(){
+  if (caixaFeita) return; caixaFeita = true;
+  try{
+    if (!window.Caixa) await new Promise(r => { window.addEventListener('caixa-pronta', r, { once: true }); setTimeout(r, 4000); });
+    if (!window.Caixa) return;
+    const p = await window.Caixa.ler('areceber'); if (!p || !p.dados) return;
+    const novas = Array.isArray(p.dados.pessoas) ? p.dados.pessoas.filter(x => x && x.id) : [], rem = p.dados.remover || [];
+    const linhas = novas.map(x => (pessoas.some(y => y.id === x.id) ? 'Atualizar: ' : 'Incluir: ') + x.nome)
+      .concat(rem.map(id => { const y = pessoas.find(z => z.id === id); return y ? 'Tirar: ' + y.nome : null; }).filter(Boolean));
+    if (!linhas.length){ await window.Caixa.marcar('areceber'); return; }
+    const ok = await confirmar({ titulo: 'Aplicar o pacote do Nexo?', texto: linhas.join('\n') + '\n\nO resto continua como está.', ok: 'Aplicar', perigo: false, icone: 'inventory_2' });
+    if (!ok) return;
+    novas.forEach(x => { const i = pessoas.findIndex(y => y.id === x.id); if (i >= 0) pessoas[i] = x; else pessoas.push(x); });
+    if (rem.length) pessoas = pessoas.filter(y => !rem.includes(y.id));
+    normalizar(); persist(); render();
+    await window.Caixa.marcar('areceber');
+    toast('Pacote do Nexo aplicado.');
+  } catch(e){ console.warn('Caixa de entrada:', e); }
+}
 function aplicarDaNuvem(c){
   if (!c || !Array.isArray(c.pessoas)) return;
   if ((+c.updatedAt || 0) <= localTs()) return;
@@ -1575,6 +1597,7 @@ function setupCloudSync(){
     if (user){
       fecharAuth(); localStorage.removeItem(GUEST_KEY); setSync('pend');
       await puxar();
+      if (nuvemOk) aplicarCaixa();   // pacote enviado pelo Nexo, depois de ter os dados da nuvem
       window.CloudSync.ouvirMudancas(user.uid, (data) => { if (data && data.caderneta) aplicarDaNuvem(data.caderneta); }, (e) => console.error('ouvir', e));
     } else setSync('local');
     renderAuth();
@@ -1609,6 +1632,7 @@ if ('serviceWorker' in navigator){
 }
 </script>
 <script type="module" src="firebase-sync.js"></script>
+<script type="module" src="caixa.js"></script>
 <script>
 /* Ajuste automático de texto (29/11/2026, pedido do João): número ou texto numa linha só
    (white-space: nowrap) que passa da borda do bloco diminui a letra só o necessário para caber.
